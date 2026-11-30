@@ -542,7 +542,7 @@ LET'S CHAT
         </div>
       </div>
 
-      <form id="ccPetForm" action="https://formspree.io/f/xeaqjzla" method="POST">
+      <form id="ccPetForm" action="https://portal.prunusmedia.com/api/public/owned-enquiry" method="POST">
 
         <input type="hidden" name="_subject" value="New Caring Companions Website Enquiry">
         <input type="hidden" name="selected_services_summary" id="ccServicesHidden">
@@ -938,7 +938,8 @@ LET'S CHAT
             By submitting this enquiry, you agree that Caring Companions may use the information you provide to respond to your enquiry and arrange pet care where applicable.
           </div>
 
-          <div class="cc-actions" style="display:flex;justify-content:space-between;gap:12px;margin-top:25px;">
+          <div hidden aria-hidden="true"><label>Leave empty<input name="company_fax" type="text" tabindex="-1" autocomplete="off"></label></div><div class="cf-turnstile" data-sitekey="0x4AAAAAAGZd2MxUcOj4XJWv" data-action="caring-contact" data-appearance="interaction-only"></div>
+<div class="cc-actions" style="display:flex;justify-content:space-between;gap:12px;margin-top:25px;">
 
             <button type="button" class="cc-back" data-back="4" style="border:1px solid #dfe5df;background:white;border-radius:100px;padding:14px 22px;font-weight:800;cursor:pointer;font:inherit;">
               ← Back
@@ -1565,13 +1566,15 @@ LET'S CHAT
 
     try{
 
-      const formData =
-        new FormData(form);
+      const formData = new URLSearchParams(new FormData(form));
+      if(!formData.get('cf-turnstile-response'))throw new Error('Please complete the security check.');
+      formData.set('external_id',form.dataset.enquiryId ||= crypto.randomUUID());
+      formData.set('source_page',location.pathname);
 
 
       const response =
         await fetch(
-          'https://formspree.io/f/xeaqjzla',
+          form.action,
           {
             method:'POST',
             body:formData,
@@ -1582,7 +1585,9 @@ LET'S CHAT
         );
 
 
-      if(response.ok){
+      const result=await response.json();
+      if(response.ok&&result.ok){
+        delete form.dataset.enquiryId;
 
         form.style.display = 'none';
         progressWrap.style.display = 'none';
@@ -1595,13 +1600,15 @@ LET'S CHAT
 
       } else {
 
-        throw new Error('Form submission failed');
+        throw new Error(result.message||'Form submission failed');
 
       }
 
     }
 
     catch(error){
+      try{window.turnstile?.reset(form.querySelector('.cf-turnstile'));}catch{}
+      submitError.textContent=error.message||'Something went wrong. Please contact Tash directly.';
 
       submitError.style.display = 'block';
 
@@ -2920,6 +2927,6 @@ new BreakdanceEntrance(
               {"animation_type":"fade"}
             )
  }) </script>
-    </body>
+    <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script></body>
 
     </html>
