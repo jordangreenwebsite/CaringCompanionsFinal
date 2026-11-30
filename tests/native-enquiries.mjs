@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import {readFileSync,readdirSync} from 'node:fs';
+import {join} from 'node:path';
+const paths=[];function scan(dir){for(const e of readdirSync(dir,{withFileTypes:true})){if(e.name.startsWith('.')||['wp-content','wp-includes','node_modules'].includes(e.name))continue;const p=join(dir,e.name);if(e.isDirectory())scan(p);else if(p.endsWith('.html'))paths.push(p);}}scan('.');
+for(const p of paths)assert.ok(!/https:\/\/formspree\.io\/f\//.test(readFileSync(p,'utf8')),'Remaining Formspree form in '+p);
+const html=readFileSync('contact/index.html','utf8');
+assert.match(html,/id="ccPetForm" action="https:\/\/portal\.prunusmedia\.com\/api\/public\/owned-enquiry"/);
+assert.match(html,/data-action="caring-contact"/);assert.match(html,/new URLSearchParams\(new FormData\(form\)\)/);
+assert.match(html,/selected_services_summary/);assert.match(html,/guide_price_summary/);assert.match(html,/cancellation_policy_accepted/);assert.match(html,/ccSuccess/);
+const scripts=[...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)].map(m=>m[1]);
+const wizard=scripts.find(s=>s.includes("form.addEventListener('submit', async function(event)"));assert.ok(wizard);new Function(wizard);
+console.log('All public HTML checked; wizard and native contact flow preserved.');
